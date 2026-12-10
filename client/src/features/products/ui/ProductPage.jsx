@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { crc } from "../../../lib/format";
 import { confirmDelete, showError, showSuccess } from "../../../lib/alert";
 import { productRepository } from "../repository/productRepository";
 import { categoryRepository } from "../repository/categoryRepository";
 import { seedCategories, seedProducts } from "../../../data/seed";
+import { ProductForm } from "./ProductForm";
+import { ProductTable } from "./ProductTable";
 
-const PLACEHOLDER = "/img/placeholder.svg";
-
-export const ProductsAdminPage = () => {
+export const ProductPage = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [newCategory, setNewCategory] = useState("");
   const [seeding, setSeeding] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [search, setSearch] = useState("");
+  const [categoryError, setCategoryError] = useState("");
 
   useEffect(() => {
     return productRepository.subscribeAll(
@@ -32,13 +34,46 @@ export const ProductsAdminPage = () => {
   }, []);
 
   useEffect(() => {
-    return categoryRepository.subscribe(setCategories, (cause) => console.error(cause));
+    return categoryRepository.subscribe((items) => {
+      setCategories(items);
+      setCategoryError("");
+    }, (cause) => {
+      console.error(cause);
+      setCategoryError("No fue posible leer las categorías.");
+    });
   }, []);
 
   const categoryName = useMemo(
     () => Object.fromEntries(categories.map((category) => [category.id, category.name])),
     [categories],
   );
+
+  const filteredProducts = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase("es");
+    if (!term) return products;
+    return products.filter((product) =>
+      [product.name, product.ingredients, categoryName[product.categoryId]].some((value) =>
+        String(value || "").toLocaleLowerCase("es").includes(term),
+      ),
+    );
+  }, [products, search, categoryName]);
+
+  function edit(product) {
+    setSelected(product);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const save = async (product) => {
+    try {
+      await productRepository.update(selected.id, product);
+      setSelected(null);
+      await showSuccess("Postre actualizado");
+      return true;
+    } catch (cause) {
+      showError(cause, "No fue posible guardar el postre.");
+      return false;
+    }
+  };
 
   async function toggle(product) {
     try {
@@ -53,6 +88,7 @@ export const ProductsAdminPage = () => {
     if (!result.isConfirmed) return;
     try {
       await productRepository.remove(product.id);
+      if (selected?.id === product.id) setSelected(null);
       await showSuccess("Postre eliminado");
     } catch (cause) {
       showError(cause);
@@ -86,6 +122,7 @@ export const ProductsAdminPage = () => {
   }
 
   async function seed() {
+    if (seeding || products.length || error || categoryError) return;
     setSeeding(true);
     try {
       await productRepository.seed(seedCategories, seedProducts);
@@ -106,10 +143,19 @@ export const ProductsAdminPage = () => {
         <Link className="btn btn-primary" to="/admin/productos/nuevo">Nuevo postre</Link>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
+      {categoryError && <p className="form-error" role="alert">{categoryError}</p>}
 
-      {products.length === 0 && (
+      {selected && (
+        <section aria-label="Editar postre">
+          <h2>Editar {selected.name}</h2>
+          <ProductForm key={selected.id} productToEdit={selected} categories={categories} onSave={save} onCancel={() => setSelected(null)} />
+        </section>
+      )}
+
+      {!error && !categoryError && products.length === 0 && (
         <section className="panel">
           <p>Todavía no hay postres en Firestore.</p>
+          <p>La carga inicial agrega seis postres y sus categorías.</p>
           <button className="btn btn-primary" type="button" onClick={seed} disabled={seeding}>
             {seeding ? "Cargando..." : "Cargar el catálogo de Nuna's"}
           </button>
@@ -117,39 +163,15 @@ export const ProductsAdminPage = () => {
       )}
 
       {products.length > 0 && (
-        <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th></th><th>Postre</th><th>Categoría</th><th>Precio</th><th>Visible</th><th>Acciones</th></tr></thead>
-            <tbody>
-              {products.map((product) => (
-                <tr key={product.id} className={product.active ? "" : "is-hidden"}>
-                  <td>
-                    <img
-                      className="thumb"
-                      src={product.imageUrl || PLACEHOLDER}
-                      alt=""
-                      width="48"
-                      height="48"
-                      onError={(event) => { event.currentTarget.src = PLACEHOLDER; }}
-                    />
-                  </td>
-                  <td><strong>{product.name}</strong><br /><small className="muted clamp">{product.ingredients}</small></td>
-                  <td>{categoryName[product.categoryId] || "-"}</td>
-                  <td>{crc(product.price)}</td>
-                  <td>
-                    <button className="btn btn-ghost" type="button" onClick={() => toggle(product)}>
-                      {product.active ? "Sí, ocultar" : "No, mostrar"}
-                    </button>
-                  </td>
-                  <td className="actions">
-                    <Link className="btn btn-ghost" to={`/admin/productos/${product.id}`}>Editar</Link>
-                    <button className="btn btn-danger" type="button" onClick={() => remove(product)}>Eliminar</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="toolbar">
+            <label>Buscar postres
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nombre, composición o categoría" />
+            </label>
+            <p className="muted" aria-live="polite">{filteredProducts.length} de {products.length} postres</p>
+          </div>
+          <ProductTable products={filteredProducts} categoryName={categoryName} onEdit={edit} onDelete={remove} onToggle={toggle} />
+        </>
       )}
 
       <section className="panel">

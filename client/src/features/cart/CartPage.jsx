@@ -41,14 +41,13 @@ export const CartPage = () => {
   }, [items, replace]);
 
   useEffect(() => {
-    if (!file) {
-      setPreview("");
-      return undefined;
-    }
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    return () => { if (preview) URL.revokeObjectURL(preview); };
+  }, [preview]);
+
+  const selectFile = (selected) => {
+    setFile(selected);
+    setPreview(selected ? URL.createObjectURL(selected) : "");
+  };
 
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const deposit = depositFor(total);
@@ -66,16 +65,16 @@ export const CartPage = () => {
     if (selected && !["image/jpeg", "image/png"].includes(selected.type)) {
       setFormError("El comprobante debe ser JPG o PNG.");
       target.value = "";
-      setFile(null);
+      selectFile(null);
       return;
     }
     if (selected && selected.size > MAX_FILE) {
       setFormError("El comprobante no puede pesar más de 8 MB.");
       target.value = "";
-      setFile(null);
+      selectFile(null);
       return;
     }
-    setFile(selected);
+    selectFile(selected);
   };
 
   const submit = async (event) => {
@@ -112,7 +111,7 @@ export const CartPage = () => {
       const message = buildWhatsappMessage({ ...order, number });
 
       clear();
-      setFile(null);
+      selectFile(null);
       setDone({ number, url: whatsappUrl(message) });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (cause) {

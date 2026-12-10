@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { config } from "../../lib/config";
-import { crc, formatDate, formatTimestamp } from "../../lib/format";
-import { showError, showSuccess } from "../../lib/alert";
-import { STATUSES, customerWhatsapp } from "../orders/domain/order";
-import { orderRepository } from "../orders/repository/orderRepository";
-import { fetchComprobante } from "../../services/comprobanteService";
+import { config } from "../../../lib/config";
+import { crc, formatDate, formatTimestamp } from "../../../lib/format";
+import { showError, showSuccess } from "../../../lib/alert";
+import { STATUSES, customerWhatsapp } from "../domain/order";
+import { orderRepository } from "../repository/orderRepository";
+import { fetchComprobante } from "../../../services/comprobanteService";
 
 export const OrderDetailPage = () => {
   const { id } = useParams();

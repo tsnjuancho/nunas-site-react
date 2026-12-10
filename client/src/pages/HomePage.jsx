@@ -1,20 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useCart } from "../../contexts/CartContext";
-import { config } from "../../lib/config";
-import { crc } from "../../lib/format";
-import { showError, showToast } from "../../lib/alert";
-import { productRepository } from "../products/repository/productRepository";
-import { categoryRepository } from "../products/repository/categoryRepository";
+import { useCart } from "../contexts/CartContext";
+import { config } from "../lib/config";
+import { crc } from "../lib/format";
+import { showToast } from "../lib/alert";
+import { productRepository } from "../features/products/repository/productRepository";
+import { categoryRepository } from "../features/products/repository/categoryRepository";
 
 const PLACEHOLDER = "/img/placeholder.svg";
 
-export const CatalogPage = () => {
+export const HomePage = () => {
   const { add } = useCart();
   const [params, setParams] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   const activeCategory = params.get("categoria") || "";
 
@@ -23,18 +26,32 @@ export const CatalogPage = () => {
       (items) => {
         setProducts(items);
         setLoading(false);
+        setError("");
       },
       (cause) => {
         console.error(cause);
         setLoading(false);
-        showError(cause, "No fue posible cargar el catálogo.");
+        setError("No fue posible cargar el catálogo. Intenta nuevamente.");
       },
     );
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
-    return categoryRepository.subscribe(setCategories, (cause) => console.error(cause));
-  }, []);
+    return categoryRepository.subscribe((items) => {
+      setCategories(items);
+      setCategoryError("");
+    }, (cause) => {
+      console.error(cause);
+      setCategoryError("No fue posible cargar las categorías.");
+    });
+  }, [attempt]);
+
+  const retry = () => {
+    setLoading(true);
+    setError("");
+    setCategoryError("");
+    setAttempt((current) => current + 1);
+  };
 
   const categoryName = useMemo(
     () => Object.fromEntries(categories.map((category) => [category.id, category.name])),
@@ -73,6 +90,12 @@ export const CatalogPage = () => {
       </section>
 
       <section className="wrap catalog">
+        {categoryError && !error && (
+          <div className="form-error" role="alert">
+            <p>{categoryError}</p>
+            <button className="btn btn-ghost" type="button" onClick={retry}>Reintentar</button>
+          </div>
+        )}
         <nav className="filters" aria-label="Categorías">
           <button type="button" className={`chip ${!activeCategory ? "active" : ""}`} onClick={() => setParams({})}>
             Todos
@@ -91,6 +114,11 @@ export const CatalogPage = () => {
 
         {loading ? (
           <p className="empty">Cargando postres...</p>
+        ) : error ? (
+          <div className="form-error" role="alert">
+            <p>{error}</p>
+            <button className="btn btn-ghost" type="button" onClick={retry}>Reintentar</button>
+          </div>
         ) : visible.length ? (
           <ul className="grid" role="list">
             {visible.map((product) => (
@@ -125,7 +153,7 @@ export const CatalogPage = () => {
             ))}
           </ul>
         ) : (
-          <p className="empty">No hay postres disponibles en esta categoría por ahora.</p>
+          <p className="empty">{activeCategory ? "No hay postres disponibles en esta categoría por ahora." : "Todavía no hay postres disponibles."}</p>
         )}
       </section>
     </>

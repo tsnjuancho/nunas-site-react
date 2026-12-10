@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useCart } from "../../contexts/CartContext";
-import { config } from "../../lib/config";
-import { crc } from "../../lib/format";
-import { showToast } from "../../lib/alert";
-import { ingredientList } from "../products/domain/product";
-import { productRepository } from "../products/repository/productRepository";
-import { NotFoundPage } from "../../pages/NotFoundPage";
+import { useCart } from "../../../contexts/CartContext";
+import { config } from "../../../lib/config";
+import { crc } from "../../../lib/format";
+import { showToast } from "../../../lib/alert";
+import { ingredientList } from "../domain/product";
+import { productRepository } from "../repository/productRepository";
+import { NotFoundPage } from "../../../pages/NotFoundPage";
 
 const PLACEHOLDER = "/img/placeholder.svg";
 
@@ -16,6 +16,8 @@ export const ProductDetailPage = () => {
   const [product, setProduct] = useState(undefined);
   const [mainImage, setMainImage] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -28,11 +30,26 @@ export const ProductDetailPage = () => {
       })
       .catch((cause) => {
         console.error(cause);
-        if (active) setProduct(null);
+        if (active) {
+          setError("No fue posible cargar el postre. Intenta nuevamente.");
+          setProduct(null);
+        }
       });
     return () => { active = false; };
-  }, [id]);
+  }, [id, attempt]);
 
+  const retry = () => {
+    setError("");
+    setProduct(undefined);
+    setAttempt((current) => current + 1);
+  };
+
+  if (error) return (
+    <section className="wrap empty">
+      <p className="form-error" role="alert">{error}</p>
+      <button className="btn btn-ghost" type="button" onClick={retry}>Reintentar</button>
+    </section>
+  );
   if (product === undefined) return <p className="wrap empty">Cargando...</p>;
   if (product === null) return <NotFoundPage message="Producto no encontrado." />;
 
