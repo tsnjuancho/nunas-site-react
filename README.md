@@ -61,7 +61,9 @@ Estados de un pedido: Por verificar, En producción, Listo para entrega, Entrega
 5. **Firestore > Reglas:** pegar el contenido de `firestore.rules` y publicar.
 6. **Firestore > Datos:** crear la colección `admins` con un documento cuyo ID sea el UID del paso 3 (por ejemplo con el campo `name`).
 
-El catálogo inicial se carga desde el panel: **Catálogo > Cargar el catálogo de Nuna's**. Agrega seis postres activos y dos categorías en Firestore; el botón solo aparece después de una lectura correcta si no hay postres.\n\nClonar, construir o reiniciar Docker no carga esos datos. Una falla al consultar Firestore se muestra como error y no como un catálogo vacío. El botón **Reintentar** vuelve a conectar las consultas de la tienda.
+El catálogo inicial se carga desde el panel: **Catálogo > Cargar el catálogo de Nuna's**. Agrega seis postres activos y dos categorías en Firestore; el botón solo aparece después de una lectura correcta si no hay postres.
+
+Clonar, construir o reiniciar Docker no carga esos datos. Una falla al consultar Firestore se muestra como error y no como un catálogo vacío. El botón **Reintentar** vuelve a conectar las consultas de la tienda.
 
 ## Desarrollo local
 
@@ -107,7 +109,8 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-- `server` queda en el puerto 8086 y `client` en el 8085.\n- El Compose del server fija `COMPROBANTE_DIR=/data/comprobantes`, la ruta del volumen. Así una ruta relativa usada durante desarrollo no impide arrancar el contenedor.
+- `server` queda en el puerto 8086 y `client` en el 8085.
+- El Compose del server fija `COMPROBANTE_DIR=/data/comprobantes`, la ruta del volumen. Así una ruta relativa usada durante desarrollo no impide arrancar el contenedor.
 - En `server/.env`, `ALLOWED_ORIGINS` debe tener el dominio público de la tienda.
 - En `client/.env`, `VITE_COMPROBANTES_URL` debe ser el URL público del servicio de comprobantes. Las variables `VITE_` se meten en el build, así que cualquier cambio necesita `--build`.
 
