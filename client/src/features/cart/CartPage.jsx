@@ -133,7 +133,7 @@ export const CartPage = () => {
           {done ? (
             <section className="panel done" aria-live="polite">
               <h2>¡Pedido recibido!</h2>
-              <p>Tu pedido <strong>#{done.number}</strong> quedó registrado con el comprobante del adelanto. Nuna's lo revisa y te confirma por WhatsApp.</p>
+              <p>Tu pedido <strong>#{done.number}</strong> quedó registrado por aprobar, con el comprobante del adelanto. Nuna's lo revisa y te confirma por WhatsApp.</p>
               <a className="btn btn-whatsapp" href={done.url} target="_blank" rel="noopener">Avisar por WhatsApp</a>
               <Link className="btn btn-ghost" to="/">Volver al catálogo</Link>
             </section>

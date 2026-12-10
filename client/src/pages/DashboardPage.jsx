@@ -3,16 +3,18 @@ import { Link } from "react-router-dom";
 import { addDays, crc, formatDate, toIsoDate } from "../lib/format";
 import { useOrders } from "../features/orders/ui/useOrders";
 
+import { normalizeStatus, ORDER_STATUS } from "../features/orders/domain/workflow";
+
 const DAYS = 14;
 
 export const DashboardPage = () => {
-  const { orders, loading, error } = useOrders();
+  const { orders, loading, error, retry } = useOrders();
   const [tip, setTip] = useState(null);
 
   const data = useMemo(() => {
     const today = toIsoDate(new Date());
     const monthPrefix = today.slice(0, 7);
-    const valid = orders.filter((order) => order.status !== "Cancelado");
+    const valid = orders.filter((order) => [ORDER_STATUS.dispatch, ORDER_STATUS.delivered].includes(normalizeStatus(order.status)));
     const createdDay = (order) => (order.createdAt?.toDate ? toIsoDate(order.createdAt.toDate()) : "");
 
     const monthOrders = valid.filter((order) => createdDay(order).startsWith(monthPrefix));
@@ -40,8 +42,8 @@ export const DashboardPage = () => {
       .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
 
     return {
-      pending: orders.filter((order) => order.status === "Por verificar").length,
-      production: orders.filter((order) => order.status === "En producción").length,
+      pending: orders.filter((order) => normalizeStatus(order.status) === ORDER_STATUS.pending).length,
+      dispatch: orders.filter((order) => normalizeStatus(order.status) === ORDER_STATUS.dispatch).length,
       today: valid.filter((order) => order.deliveryDate === today).length,
       monthTotal: monthOrders.reduce((sum, order) => sum + order.total, 0),
       monthCount: monthOrders.length,
@@ -53,18 +55,18 @@ export const DashboardPage = () => {
   }, [orders]);
 
   if (loading) return <p className="empty">Cargando...</p>;
+  if (error) return <section className="panel"><p className="form-error" role="alert">{error}</p><button className="btn btn-ghost" type="button" onClick={retry}>Reintentar</button></section>;
 
   return (
     <>
       <h1>Resumen</h1>
-      {error && <p className="form-error" role="alert">{error}</p>}
 
       <div className="stats">
-        <Link className="stat stat-link" to="/admin/pedidos?estado=Por verificar">
-          <span>{data.pending}</span>Por verificar
+        <Link className="stat stat-link" to="/admin/pedidos?estado=Por aprobar">
+          <span>{data.pending}</span>Por aprobar
         </Link>
-        <Link className="stat stat-link" to="/admin/pedidos?estado=En producción">
-          <span>{data.production}</span>En producción
+        <Link className="stat stat-link" to="/admin/pedidos?estado=Despacho">
+          <span>{data.dispatch}</span>Despacho
         </Link>
         <div className="stat"><span>{data.today}</span>Entregas hoy</div>
         <div className="stat"><span>{crc(data.monthTotal)}</span>Ventas del mes ({data.monthCount} pedidos)</div>
@@ -117,7 +119,7 @@ export const DashboardPage = () => {
               {data.upcoming.map((order) => (
                 <li key={order.id}>
                   <Link to={`/admin/pedidos/${order.id}`}>#{order.number} {order.customerName}</Link>
-                  <span className="muted small">{formatDate(order.deliveryDate).slice(0, 5)} · {order.status}</span>
+                  <span className="muted small">{formatDate(order.deliveryDate).slice(0, 5)} · {normalizeStatus(order.status)}</span>
                 </li>
               ))}
             </ul>
