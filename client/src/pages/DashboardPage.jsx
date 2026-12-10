@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { addDays, crc, formatDate, toIsoDate } from "../../lib/format";
-import { useOrders } from "./useOrders";
+import { addDays, crc, formatDate, toIsoDate } from "../lib/format";
+import { useOrders } from "../features/orders/ui/useOrders";
 
 const DAYS = 14;
 
-export const SummaryPage = () => {
+export const DashboardPage = () => {
   const { orders, loading, error } = useOrders();
   const [tip, setTip] = useState(null);
 

@@ -5,7 +5,7 @@ export const login = async (email, password) => {
 
     const credential = await signInWithEmailAndPassword(
         auth,
-        email,
+        email.trim(),
         password
     );
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { login, logout } from "../../services/authService";
+import { authErrorMessage } from "./domain/auth";
 
 export const LoginPage = () => {
     const { user, isAdmin, loading } = useAuth();
@@ -24,7 +25,7 @@ export const LoginPage = () => {
             navigate(location.state?.from || "/admin", { replace: true })
         } catch (cause) {
             console.error(cause)
-            setError('Correo o contraseña incorrectos.')
+            setError(authErrorMessage(cause))
         } finally {
             setSending(false)
         }

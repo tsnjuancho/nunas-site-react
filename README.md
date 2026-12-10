@@ -17,30 +17,28 @@ El cliente ve el catálogo, arma su carrito, escoge la fecha de entrega (mínimo
 
 ## Estructura
 
-```
-nunas-site-react/
-├── firestore.rules            reglas de seguridad de Firestore
-├── client/                    app de React
-│   ├── public/img/            fotos de los postres
-│   ├── src/
-│   │   ├── components/        SiteLayout, AdminLayout (ruta protegida), Logo
-│   │   ├── contexts/          AuthContext (admin), CartContext (carrito)
-│   │   ├── services/          authService, comprobanteService
-│   │   ├── lib/               firebase, config, format, alert
-│   │   ├── data/seed.js       catálogo inicial de Nuna's
-│   │   └── features/
-│   │       ├── catalog/       catálogo y detalle del postre
-│   │       ├── cart/          carrito y envío del pedido
-│   │       ├── products/      domain, repository y ui del catálogo (admin)
-│   │       ├── orders/        reglas de negocio y repository de pedidos
-│   │       └── admin/         login, resumen, pedidos y detalle
-│   ├── Dockerfile
-│   └── docker-compose.yml
-└── server/                    servicio de comprobantes
-    ├── app/
-    ├── Dockerfile
-    └── docker-compose.yml
-```
+| Ruta | Responsabilidad |
+|---|---|
+| `client/src/App.jsx` | Rutas con React Router |
+| `client/src/pages/` | Inicio con catálogo, resumen administrativo y página no encontrada |
+| `client/src/components/` | AppLayout, AppNavbar, AdminLayout y Logo |
+| `client/src/features/auth/` | Login y mensajes de autenticación |
+| `client/src/features/products/domain/` | Modelo, normalización y validación de postres |
+| `client/src/features/products/repository/` | Consultas y escrituras de productos y categorías en Firestore |
+| `client/src/features/products/ui/` | ProductPage, ProductForm, ProductTable, detalle y vista previa de imágenes |
+| `client/src/features/orders/` | domain, repository y ui de los pedidos |
+| `client/src/features/cart/` | Carrito y checkout |
+| `client/src/contexts/` | AuthContext y CartContext |
+| `client/src/services/` | Autenticación y solicitudes al servicio de comprobantes |
+| `client/src/lib/` | Firebase, configuración, alertas y formatos |
+| `client/src/data/seed.js` | Seis postres y dos categorías para la carga inicial |
+| `client/public/img/` | Logos y fotos de la tienda |
+| `server/app/` | Servicio FastAPI de comprobantes |
+| `firestore.rules` | Permisos de lectura y escritura de la base de datos |
+
+El CRUD sigue el patrón del laboratorio: ProductPage coordina las suscripciones, la búsqueda y las operaciones; ProductForm recibe `productToEdit`, `onSave` y `onCancel`; ProductTable recibe la lista y los callbacks de las acciones. La validación queda en domain y las llamadas a Firestore en repository.
+
+El catálogo de Nuna's es compartido y público. La administración requiere un usuario de Firebase Authentication cuyo UID esté en `admins`. Las rutas públicas y del panel conservan sus direcciones.
 
 ## Colecciones en Firestore
 
@@ -63,7 +61,7 @@ Estados de un pedido: Por verificar, En producción, Listo para entrega, Entrega
 5. **Firestore > Reglas:** pegar el contenido de `firestore.rules` y publicar.
 6. **Firestore > Datos:** crear la colección `admins` con un documento cuyo ID sea el UID del paso 3 (por ejemplo con el campo `name`).
 
-El catálogo inicial se carga desde el panel: **Catálogo > Cargar el catálogo de Nuna's** (solo aparece si no hay postres).
+El catálogo inicial se carga desde el panel: **Catálogo > Cargar el catálogo de Nuna's**. Agrega seis postres activos y dos categorías en Firestore; el botón solo aparece después de una lectura correcta si no hay postres.\n\nClonar, construir o reiniciar Docker no carga esos datos. Una falla al consultar Firestore se muestra como error y no como un catálogo vacío. El botón **Reintentar** vuelve a conectar las consultas de la tienda.
 
 ## Desarrollo local
 
@@ -109,7 +107,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-- `server` queda en el puerto 8086 y `client` en el 8085.
+- `server` queda en el puerto 8086 y `client` en el 8085.\n- El Compose del server fija `COMPROBANTE_DIR=/data/comprobantes`, la ruta del volumen. Así una ruta relativa usada durante desarrollo no impide arrancar el contenedor.
 - En `server/.env`, `ALLOWED_ORIGINS` debe tener el dominio público de la tienda.
 - En `client/.env`, `VITE_COMPROBANTES_URL` debe ser el URL público del servicio de comprobantes. Las variables `VITE_` se meten en el build, así que cualquier cambio necesita `--build`.
 

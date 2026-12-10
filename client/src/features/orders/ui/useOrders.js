@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { orderRepository } from "../orders/repository/orderRepository";
+import { orderRepository } from "../repository/orderRepository";
 
 export const useOrders = () => {
   const [orders, setOrders] = useState([]);

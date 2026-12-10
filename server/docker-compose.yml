@@ -4,6 +4,8 @@ services:
     container_name: nunas-comprobantes
     restart: unless-stopped
     env_file: .env
+    environment:
+      COMPROBANTE_DIR: /data/comprobantes
     ports:
       - "8086:8000"
     volumes:

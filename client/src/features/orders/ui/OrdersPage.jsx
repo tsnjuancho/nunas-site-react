@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { crc, formatDate } from "../../lib/format";
-import { showError } from "../../lib/alert";
-import { STATUSES } from "../orders/domain/order";
-import { orderRepository } from "../orders/repository/orderRepository";
+import { crc, formatDate } from "../../../lib/format";
+import { showError } from "../../../lib/alert";
+import { STATUSES } from "../domain/order";
+import { orderRepository } from "../repository/orderRepository";
 import { useOrders } from "./useOrders";
 
 export const OrdersPage = () => {
