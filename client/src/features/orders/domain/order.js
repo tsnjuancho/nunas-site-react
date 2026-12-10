@@ -1,14 +1,6 @@
 import { config } from "../../../lib/config";
 import { addDays, crc, formatDate, toIsoDate } from "../../../lib/format";
 
-export const STATUSES = [
-  "Por verificar",
-  "En producción",
-  "Listo para entrega",
-  "Entregado",
-  "Cancelado",
-];
-
 export const emptyCustomer = {
   customerName: "",
   phone: "",

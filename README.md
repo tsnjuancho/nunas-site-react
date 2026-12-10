@@ -49,8 +49,36 @@ El catálogo de Nuna's es compartido y público. La administración requiere un 
 | `orders` | `number`, `customerName`, `phone`, `deliveryDate`, `notes`, `items`, `total`, `deposit`, `comprobante`, `status`, `createdAt` |
 | `counters/orders` | consecutivo de los pedidos (#1, #2, ...) |
 | `admins/{uid}` | usuarios con acceso al panel |
+| `orders/{id}/history/{eventId}` | estado anterior y nuevo, fecha, UID y correo del administrador, motivo de cancelación |
 
-Estados de un pedido: Por verificar, En producción, Listo para entrega, Entregado y Cancelado.
+### Aprobación e historial de pedidos
+
+El checkout registra cada pedido en `orders/{id}` con un consecutivo, los datos del cliente, los productos y la referencia al comprobante. El archivo JPG sigue en el volumen privado del server; Firestore guarda su nombre. Cambiar un estado conserva el mismo documento, su número y sus productos.
+
+| Estado | Acción del administrador |
+| --- | --- |
+| Por aprobar | Revisar el comprobante y confirmar que el adelanto fue recibido, o cancelar con un motivo |
+| Despacho | SINPE validado y pedido aprobado; se puede marcar entregado o cancelar con un motivo |
+| Entregado | Pedido cerrado, disponible para consulta |
+| Cancelado | Pedido cerrado con el motivo visible, disponible para consulta |
+
+La validación del SINPE es manual: la imagen no verifica por sí sola un depósito bancario. El detalle exige cargar y revisar el comprobante y confirmar la recepción del adelanto antes de habilitar la aprobación. El panel incluye Todos, Por aprobar, Despacho, Entregado y Cancelado, con búsqueda, filtros y actualizaciones en tiempo real desde Firestore. Los pendientes no se contabilizan como ventas aprobadas.
+
+Cada cambio crea un documento inmutable en `orders/{id}/history/{eventId}` con estado anterior, estado nuevo, fecha del servidor, UID y correo del administrador; las cancelaciones incluyen su motivo. La aprobación añade al pedido `paymentStatus`, `paymentReviewedAt` y `paymentReviewedBy`. La actualización y su evento se escriben en una misma transacción, y las reglas exigen ambas escrituras. Una acción con un estado desactualizado se rechaza para que otro administrador no sobrescriba una decisión anterior.
+
+Los pedidos anteriores con `Por verificar` aparecen como Por aprobar; `En producción` y `Listo para entrega` aparecen en Despacho. Se conserva su estado original hasta el siguiente movimiento. No se inventan validaciones de pago ni identidades para cambios anteriores a este historial.
+
+**Al desplegar esta versión:** publicar primero el archivo actualizado `firestore.rules` en Firebase Console y luego reconstruir el cliente. Reiniciar Docker no publica las reglas de Firebase.
+
+Las pruebas de reglas usan únicamente el emulador local, con datos ficticios:
+
+```bash
+cd tests
+npm install
+npm test
+```
+
+Requieren Node.js 20 o posterior y Java 21. No usan el proyecto real ni sus credenciales.
 
 ## Configuración de Firebase
 
@@ -117,7 +145,7 @@ docker compose up -d --build
 ## Seguridad
 
 - El catálogo es público; solo los usuarios de `admins` pueden crear, editar o borrar postres y categorías.
-- Cualquiera puede crear un pedido, pero las reglas revisan los campos, el formato del teléfono, de la fecha y del comprobante, y que el estado inicial sea "Por verificar". Solo un admin puede leer los pedidos y cambiarles el estado.
-- Los precios del pedido se toman de Firestore al momento de enviarlo, no del carrito guardado en el navegador. Igual que antes, la dueña revisa el comprobante antes de pasar el pedido a producción.
+- Cualquiera puede crear un pedido, pero las reglas revisan los campos, el formato del teléfono, de la fecha y del comprobante, y que el estado inicial sea "Por aprobar" (también admite "Por verificar" de clientes anteriores). Solo un admin puede leer los pedidos y efectuar las transiciones permitidas con su historial. No se permite borrar pedidos ni editar o borrar el historial desde la aplicación.
+- Los precios del pedido se toman de Firestore al momento de enviarlo, no del carrito guardado en el navegador. Igual que antes, la dueña revisa el comprobante y la recepción del adelanto antes de aprobar el despacho.
 - El comprobante se valida como imagen real, se vuelve a guardar como JPG (sin metadatos) y solo se puede ver con el token de Firebase de un admin.
 - El envío de comprobantes tiene un límite de 5 por IP cada 10 minutos.

@@ -1,91 +1,60 @@
 import { useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { crc, formatDate } from "../../../lib/format";
-import { showError } from "../../../lib/alert";
-import { STATUSES } from "../domain/order";
-import { orderRepository } from "../repository/orderRepository";
+import { useSearchParams } from "react-router-dom";
+import { normalizeStatus, STATUSES } from "../domain/workflow";
 import { useOrders } from "./useOrders";
+import { OrderTable } from "./OrderTable";
 
 export const OrdersPage = () => {
-  const { orders, loading, error } = useOrders();
+  const { orders, loading, error, retry } = useOrders();
   const [params, setParams] = useSearchParams();
-
-  const status = params.get("estado") || "";
+  const status = normalizeStatus(params.get("estado") || "");
   const from = params.get("desde") || "";
+  const search = params.get("buscar") || "";
 
-  const filtered = useMemo(
-    () => orders
-      .filter((order) => !status || order.status === status)
+  const filtered = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase();
+    return orders
+      .filter((order) => !status || normalizeStatus(order.status) === status)
       .filter((order) => !from || order.deliveryDate >= from)
-      .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate)),
-    [orders, status, from],
-  );
+      .filter((order) => !term || `${order.number} ${order.customerName} ${order.phone}`.toLocaleLowerCase().includes(term))
+      .sort((a, b) => (a.deliveryDate || "").localeCompare(b.deliveryDate || ""));
+  }, [orders, status, from, search]);
 
   const setFilter = (name, value) => {
     const next = Object.fromEntries(params);
     if (value) next[name] = value;
     else delete next[name];
-    setParams(next);
+    setParams(next, { replace: true });
   };
-
-  const changeStatus = async (order, value) => {
-    try {
-      await orderRepository.updateStatus(order.id, value);
-    } catch (cause) {
-      showError(cause, "No fue posible actualizar el estado.");
-    }
-  };
-
-  if (loading) return <p className="empty">Cargando...</p>;
 
   return (
     <>
       <h1>Pedidos</h1>
-      {error && <p className="form-error" role="alert">{error}</p>}
-
-      <div className="toolbar">
-        <label>Estado
-          <select value={status} onChange={(event) => setFilter("estado", event.target.value)}>
-            <option value="">Todos</option>
-            {STATUSES.map((item) => <option key={item}>{item}</option>)}
-          </select>
-        </label>
-        <label>Entrega desde
-          <input type="date" value={from} onChange={(event) => setFilter("desde", event.target.value)} />
-        </label>
-      </div>
-
-      {filtered.length ? (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr><th>#</th><th>Entrega</th><th>Cliente</th><th>Total</th><th>Adelanto</th><th>Estado</th></tr>
-            </thead>
-            <tbody>
-              {filtered.map((order) => (
-                <tr key={order.id}>
-                  <td><Link to={`/admin/pedidos/${order.id}`}>#{order.number}</Link></td>
-                  <td>{formatDate(order.deliveryDate)}</td>
-                  <td>{order.customerName}<br /><small className="muted">{order.phone}</small></td>
-                  <td>{crc(order.total)}</td>
-                  <td>{crc(order.deposit)}</td>
-                  <td>
-                    <select
-                      value={order.status}
-                      onChange={(event) => changeStatus(order, event.target.value)}
-                      aria-label={`Estado del pedido ${order.number}`}
-                      className={`status status-${STATUSES.indexOf(order.status)}`}
-                    >
-                      {STATUSES.map((item) => <option key={item}>{item}</option>)}
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <p className="muted">Revisa los pagos pendientes y consulta todos los pedidos, incluidos los entregados y cancelados.</p>
+      {loading ? <p className="empty">Cargando pedidos...</p> : error ? (
+        <section className="panel">
+          <p className="form-error" role="alert">{error}</p>
+          <button className="btn btn-ghost" type="button" onClick={retry}>Reintentar</button>
+        </section>
       ) : (
-        <p className="empty">No hay pedidos con esos filtros.</p>
+        <>
+          <div className="order-filters" role="group" aria-label="Filtrar pedidos por estado">
+            {["", ...STATUSES].map((item) => (
+              <button type="button" key={item} className={`btn ${status === item ? "btn-primary" : "btn-ghost"}`} aria-pressed={status === item} onClick={() => setFilter("estado", item)}>
+                {item || "Todos"} ({item ? orders.filter((order) => normalizeStatus(order.status) === item).length : orders.length})
+              </button>
+            ))}
+          </div>
+          <div className="toolbar">
+            <label>Buscar pedido
+              <input type="search" value={search} onChange={(event) => setFilter("buscar", event.target.value)} placeholder="Número, cliente o teléfono" />
+            </label>
+            <label>Entrega desde
+              <input type="date" value={from} onChange={(event) => setFilter("desde", event.target.value)} />
+            </label>
+          </div>
+          {filtered.length ? <OrderTable orders={filtered} /> : <p className="empty">{orders.length ? "No hay pedidos con esos filtros." : "Todavía no hay pedidos registrados."}</p>}
+        </>
       )}
     </>
   );

@@ -243,12 +243,16 @@ input:focus, select:focus, textarea:focus { border-color: var(--blush-deep); out
 .stack { display: grid; gap: 10px; }
 .note { background: var(--cream); border-left: 3px solid var(--mango); padding: 8px 12px; border-radius: 6px; }
 .form-grid { display: grid; gap: 14px; }
-.status { font-weight: 600; min-width: 170px; }
-.status-0 { background: var(--st0); }
-.status-1 { background: var(--st1); }
-.status-2 { background: var(--st2); }
-.status-3 { background: var(--st3); }
-.status-4 { background: var(--st4); text-decoration: line-through; }
+.order-status { display: inline-block; font-weight: 600; border-radius: 20px; padding: 5px 12px; white-space: nowrap; }
+.order-status-pending { background: var(--st0); }
+.order-status-dispatch { background: var(--st1); }
+.order-status-delivered { background: var(--st3); }
+.order-status-cancelled { background: var(--st4); }
+.order-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.order-history { padding-left: 22px; }
+.order-history li { margin-bottom: 20px; overflow-wrap: anywhere; }
+.order-history p { margin: 5px 0; }
+
 
 .sinpe { background: var(--tan-soft); border-radius: var(--radius); padding: 14px; text-align: center; }
 .sinpe p { margin: 0; }

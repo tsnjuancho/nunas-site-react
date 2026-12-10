@@ -2,71 +2,39 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { config } from "../../../lib/config";
 import { crc, formatDate, formatTimestamp } from "../../../lib/format";
-import { showError, showSuccess } from "../../../lib/alert";
-import { STATUSES, customerWhatsapp } from "../domain/order";
+import { customerWhatsapp } from "../domain/order";
 import { orderRepository } from "../repository/orderRepository";
-import { fetchComprobante } from "../../../services/comprobanteService";
+import { OrderStatus } from "./OrderStatus";
+import { OrderActions } from "./OrderActions";
+import { OrderHistory } from "./OrderHistory";
+import { ReceiptPreview } from "./ReceiptPreview";
 
-export const OrderDetailPage = () => {
-  const { id } = useParams();
+const OrderDetail = ({ id }) => {
   const [order, setOrder] = useState(undefined);
-  const [status, setStatus] = useState("");
-  const [image, setImage] = useState("");
-  const [imageError, setImageError] = useState("");
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [receiptReady, setReceiptReady] = useState(false);
 
   useEffect(() => {
-    return orderRepository.subscribeOne(
-      id,
-      (item) => {
-        setOrder(item);
-        if (item) setStatus(item.status);
-      },
-      (cause) => {
-        console.error(cause);
-        setOrder(null);
-      },
-    );
-  }, [id]);
-
-  const comprobante = order?.comprobante;
-
-  useEffect(() => {
-    if (!comprobante) return undefined;
-    let url = "";
     let active = true;
-    fetchComprobante(comprobante)
-      .then((objectUrl) => {
-        url = objectUrl;
-        if (active) setImage(objectUrl);
-        else URL.revokeObjectURL(objectUrl);
-      })
-      .catch((cause) => {
-        if (active) setImageError(cause.message);
-      });
-    return () => {
-      active = false;
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [comprobante]);
+    const unsubscribe = orderRepository.subscribeOne(id, (item) => {
+      if (active) { setOrder(item); setError(""); }
+    }, (cause) => {
+      if (!active) return;
+      console.error(cause);
+      setError("No fue posible leer el pedido. Revisa tu conexión y los permisos de tu cuenta.");
+    });
+    return () => { active = false; unsubscribe(); };
+  }, [id, attempt]);
 
-  if (order === undefined) return <p className="empty">Cargando...</p>;
+  if (error) return <section className="panel"><p className="form-error" role="alert">{error}</p><button className="btn btn-ghost" type="button" onClick={() => { setError(""); setOrder(undefined); setReceiptReady(false); setAttempt((value) => value + 1); }}>Reintentar</button></section>;
+  if (order === undefined) return <p className="empty">Cargando pedido...</p>;
   if (order === null) return <p className="empty">Pedido no encontrado. <Link to="/admin/pedidos">Volver</Link></p>;
-
-  const saveStatus = async (event) => {
-    event.preventDefault();
-    try {
-      await orderRepository.updateStatus(order.id, status);
-      await showSuccess("Estado actualizado");
-    } catch (cause) {
-      showError(cause, "No fue posible actualizar el estado.");
-    }
-  };
 
   return (
     <>
-      <Link className="back" to="/admin/pedidos">&larr; Pedidos</Link>
+      <Link className="back" to="/admin/pedidos">&larr; Todos los pedidos</Link>
       <h1>Pedido #{order.number}</h1>
-
       <div className="detail-grid">
         <section className="panel">
           <h2>Cliente</h2>
@@ -76,44 +44,29 @@ export const OrderDetailPage = () => {
           <p className="muted small">Creado: {formatTimestamp(order.createdAt)}</p>
           {order.notes && <p className="note">{order.notes}</p>}
         </section>
-
         <section className="panel">
           <h2>Estado</h2>
-          <form className="stack" onSubmit={saveStatus}>
-            <select value={status} onChange={(event) => setStatus(event.target.value)}>
-              {STATUSES.map((item) => <option key={item}>{item}</option>)}
-            </select>
-            <button className="btn btn-primary" type="submit">Actualizar estado</button>
-          </form>
+          <p><OrderStatus status={order.status} /></p>
+          {order.paymentStatus === "Validado" && <p className="small">SINPE validado el {formatTimestamp(order.paymentReviewedAt)}.</p>}
+          {order.cancelReason && <p className="note">Cancelación: {order.cancelReason}</p>}
+          <OrderActions key={order.status} order={order} receiptReady={receiptReady} />
         </section>
       </div>
-
       <section className="panel">
         <h2>Comprobante de SINPE</h2>
         {order.comprobante ? (
           <>
-            <p className="muted small">Revisa que el monto sea {crc(order.deposit)} antes de pasar el pedido a producción.</p>
-            {image && (
-              <a href={image} target="_blank" rel="noopener">
-                <img className="comprobante" src={image} alt={`Comprobante del pedido #${order.number}`} />
-              </a>
-            )}
-            {imageError && <p className="form-error">{imageError}</p>}
-            {!image && !imageError && <p className="muted">Cargando comprobante...</p>}
+            <p className="muted small">Adelanto esperado: {crc(order.deposit)}. Comprueba la referencia, el destinatario y la recepción del dinero antes de aprobar.</p>
+            <ReceiptPreview key={order.comprobante} filename={order.comprobante} number={order.number} onReady={setReceiptReady} />
           </>
-        ) : (
-          <p className="muted">Este pedido no tiene comprobante.</p>
-        )}
+        ) : <p className="muted">Este pedido no tiene comprobante.</p>}
       </section>
-
       <div className="table-wrap">
         <table className="table">
           <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr></thead>
           <tbody>
             {(order.items || []).map((line) => (
-              <tr key={line.productId}>
-                <td>{line.name}</td><td>{line.quantity}</td><td>{crc(line.unitPrice)}</td><td>{crc(line.subtotal)}</td>
-              </tr>
+              <tr key={line.productId}><td>{line.name}</td><td>{line.quantity}</td><td>{crc(line.unitPrice)}</td><td>{crc(line.subtotal)}</td></tr>
             ))}
           </tbody>
           <tfoot>
@@ -123,6 +76,12 @@ export const OrderDetailPage = () => {
           </tfoot>
         </table>
       </div>
+      <OrderHistory order={order} />
     </>
   );
+};
+
+export const OrderDetailPage = () => {
+  const { id } = useParams();
+  return <OrderDetail key={id} id={id} />;
 };

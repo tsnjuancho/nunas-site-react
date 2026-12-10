@@ -5,3 +5,6 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
