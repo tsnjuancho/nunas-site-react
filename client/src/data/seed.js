@@ -1,0 +1,61 @@
+export const seedCategories = [
+  { name: "Frutales", description: "Postres a base de frutas" },
+  { name: "Clásicos", description: "Maní, café y chocolate" },
+];
+
+export const seedProducts = [
+  {
+    category: "Frutales",
+    name: "Manguito",
+    ingredients: "Mousse cremoso de mango, Centro de mango fresco, Cobertura de chocolate, Acabado pintado a mano",
+    price: 5000,
+    imageUrl: "/img/productos/manguito.webp",
+    imageDetailUrl: "/img/productos/manguito-detalle.webp",
+    active: true,
+  },
+  {
+    category: "Frutales",
+    name: "Frambuesa",
+    ingredients: "Mousse de frambuesa, Mermelada de frambuesa, Trocitos de frambuesa fresca, Bizcocho de vainilla, Cobertura de chocolate, Acabado pintado a mano",
+    price: 6000,
+    imageUrl: "/img/productos/frambuesa.webp",
+    imageDetailUrl: "/img/productos/frambuesa-detalle.webp",
+    active: true,
+  },
+  {
+    category: "Frutales",
+    name: "Pistacho Maracuyá",
+    ingredients: "Diplomática de maracuyá, Crema de pistacho, Mermelada de maracuyá, Cobertura de chocolate blanco, Acabado pintado a mano",
+    price: 5500,
+    imageUrl: "/img/productos/pistacho-maracuya.webp",
+    imageDetailUrl: "/img/productos/pistacho-maracuya-detalle.webp",
+    active: true,
+  },
+  {
+    category: "Frutales",
+    name: "Matcha Frambuesa",
+    ingredients: "Mousse de matcha y limón, Mermelada de frambuesa, Bizcocho de vainilla, Cobertura de chocolate, Acabado pintado a mano",
+    price: 6000,
+    imageUrl: "/img/productos/matcha-frambuesa.webp",
+    imageDetailUrl: "/img/productos/matcha-frambuesa-detalle.webp",
+    active: true,
+  },
+  {
+    category: "Clásicos",
+    name: "Maní",
+    ingredients: "Mousse cremoso de maní, Centro de caramelo, Cobertura de chocolate, Acabado pintado a mano",
+    price: 6000,
+    imageUrl: "/img/productos/mani.webp",
+    imageDetailUrl: "/img/productos/mani-detalle.webp",
+    active: true,
+  },
+  {
+    category: "Clásicos",
+    name: "Grano de Café",
+    ingredients: "Capa crujiente de chocolate con leche, Cacao espolvoreado, Mousse cremoso de vainilla, Crema ligera de avellanas, Dedos de señora bañados en café",
+    price: 6000,
+    imageUrl: "/img/productos/grano-de-cafe.webp",
+    imageDetailUrl: "",
+    active: true,
+  },
+];

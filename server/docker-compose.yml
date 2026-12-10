@@ -1,0 +1,13 @@
+services:
+  comprobantes:
+    build: .
+    container_name: nunas-comprobantes
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8086:8000"
+    volumes:
+      - comprobantes:/data/comprobantes
+
+volumes:
+  comprobantes:
