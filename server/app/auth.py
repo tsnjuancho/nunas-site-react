@@ -24,7 +24,6 @@ def require_admin(authorization: str = Header(default="")) -> str:
     if not isinstance(uid, str) or not uid:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Sin permisos")
 
-    # The user's ID token keeps this lookup subject to Firestore Security Rules.
     url = (
         "https://firestore.googleapis.com/v1/projects/"
         f"{quote(settings.firebase_project_id, safe='')}/databases/(default)/documents/admins/{quote(uid, safe='')}"

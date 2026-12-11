@@ -7,7 +7,7 @@ class Settings:
     firebase_project_id = os.getenv("FIREBASE_PROJECT_ID", "")
     allowed_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
     max_bytes = int(os.getenv("MAX_COMPROBANTE_MB", "8")) * 1024 * 1024
-    uploads_per_window = int(os.getenv("UPLOADS_PER_WINDOW", "5"))
+    uploads_per_window = int(os.getenv("UPLOADS_PER_WINDOW", "20"))
     window_seconds = int(os.getenv("WINDOW_SECONDS", "600"))
 
 
