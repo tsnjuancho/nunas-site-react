@@ -20,11 +20,14 @@
     --ink-text: #ffffff;
     --error-bg: #fbe9e5;
     --danger-line: #e8c3bc;
-    --st0: #fff4dc;
-    --st1: #fde6e1;
-    --st2: #e9f1df;
-    --st3: #eeeeee;
-    --st4: #f5dcd7;
+    --pending-bg: #fff1cc;
+    --pending-text: #8a5a00;
+    --dispatch-bg: #dcebfb;
+    --dispatch-text: #1d4f86;
+    --delivered-bg: #dcefdc;
+    --delivered-text: #1e6b34;
+    --cancelled-bg: #fbdcdc;
+    --cancelled-text: #a12a2a;
     --bar: #b5653f;
 
     --radius: 14px;
@@ -53,11 +56,14 @@
         --ink-text: #2a1a10;
         --error-bg: #3b1d16;
         --danger-line: #6b3328;
-        --st0: #3d3018;
-        --st1: #45261d;
-        --st2: #2c3a20;
-        --st3: #33302d;
-        --st4: #4a2620;
+        --pending-bg: #3d3018;
+        --pending-text: #f3c86b;
+        --dispatch-bg: #1d3047;
+        --dispatch-text: #9cc7f5;
+        --delivered-bg: #1f3a26;
+        --delivered-text: #8fd6a2;
+        --cancelled-bg: #4a1f1f;
+        --cancelled-text: #f19a9a;
         --bar: #c97a50;
         --shadow: 0 6px 20px rgba(0, 0, 0, .35);
     }
@@ -244,10 +250,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--blush-deep); out
 .note { background: var(--cream); border-left: 3px solid var(--mango); padding: 8px 12px; border-radius: 6px; }
 .form-grid { display: grid; gap: 14px; }
 .order-status { display: inline-block; font-weight: 600; border-radius: 20px; padding: 5px 12px; white-space: nowrap; }
-.order-status-pending { background: var(--st0); }
-.order-status-dispatch { background: var(--st1); }
-.order-status-delivered { background: var(--st3); }
-.order-status-cancelled { background: var(--st4); }
+.order-status-pending { background: var(--pending-bg); color: var(--pending-text); }
+.order-status-dispatch { background: var(--dispatch-bg); color: var(--dispatch-text); }
+.order-status-delivered { background: var(--delivered-bg); color: var(--delivered-text); }
+.order-status-cancelled { background: var(--cancelled-bg); color: var(--cancelled-text); }
 .order-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .order-history { padding-left: 22px; }
 .order-history li { margin-bottom: 20px; overflow-wrap: anywhere; }
