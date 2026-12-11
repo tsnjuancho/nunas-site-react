@@ -174,7 +174,7 @@ docker compose up -d --build
 - `server` queda en el puerto 8086 y `client` en el 8085.
 - El Compose del server fija `COMPROBANTE_DIR=/data/comprobantes`, la ruta del volumen. Así una ruta relativa usada durante desarrollo no impide arrancar el contenedor.
 - En `server/.env`, `ALLOWED_ORIGINS` debe tener el dominio público de la tienda.
-- En `client/.env`, `VITE_COMPROBANTES_URL` debe ser el URL público del servicio de comprobantes. Las variables `VITE_` se meten en el build, así que cualquier cambio necesita `--build`.
+- En `client/.env`, `VITE_COMPROBANTES_URL` debe ser el URL público del servicio de comprobantes con `https://` (por ejemplo `https://api.nunas.site`). Con `http://` el navegador bloquea la subida desde la tienda en https y sale "Failed to fetch". Las variables `VITE_` se meten en el build, así que cualquier cambio necesita `--build`.
 
 ## Seguridad
 
@@ -182,7 +182,11 @@ docker compose up -d --build
 - Cualquiera puede crear un pedido, pero las reglas revisan los campos, el formato del teléfono, de la fecha y del comprobante, y que el estado inicial sea "Por aprobar" (también admite "Por verificar" de clientes anteriores). Solo un admin puede leer los pedidos y efectuar las transiciones permitidas con su historial. No se permite borrar pedidos ni editar o borrar el historial desde la aplicación.
 - Los precios del pedido se toman de Firestore al momento de enviarlo, no del carrito guardado en el navegador. Igual que antes, la dueña revisa el comprobante y la recepción del adelanto antes de aprobar el despacho.
 - El comprobante se valida como imagen real, se vuelve a guardar como JPG (sin metadatos) y solo se puede ver con el token de Firebase de un admin.
-- El envío de comprobantes tiene un límite de 5 por IP cada 10 minutos.
+- El envío de comprobantes tiene un límite de 20 por IP cada 10 minutos (`UPLOADS_PER_WINDOW` y `WINDOW_SECONDS`).
 - Solo sysadmin administra invitaciones y habilita o deshabilita admins. El perfil del sysadmin se configura en Firebase Console y no se modifica desde el cliente.
+
+## Pedidos de prueba
+
+`scripts/pedidos-de-prueba.js` crea pedidos de prueba en estado "Por aprobar" con comprobantes simulados (marcados como documento sin validez). Se pega en la consola del navegador con la tienda abierta. Usa los productos activos de Firestore, sube cada comprobante al servicio y crea el pedido con las mismas reglas que un cliente. `CANTIDAD` define cuántos pedidos crear.
 
 Las comprobaciones del server se ejecutan desde `server` con `python -m unittest discover -s tests -v`, después de instalar `requirements.txt`. Usan respuestas simuladas de Firebase y no consultan datos reales.
