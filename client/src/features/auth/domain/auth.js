@@ -6,6 +6,11 @@ export function authErrorMessage(error) {
     case "auth/wrong-password":
     case "auth/invalid-email":
       return "Correo o contraseña incorrectos.";
+    case "auth/email-already-in-use":
+      return "Ese correo ya tiene una cuenta. Escoge Iniciar sesión para aceptar la invitación.";
+    case "auth/weak-password":
+    case "auth/password-does-not-meet-requirements":
+      return "La contraseña no cumple los requisitos de seguridad del proyecto.";
     case "auth/network-request-failed":
       return "No fue posible conectar. Revisa tu conexión e intenta nuevamente.";
     case "auth/too-many-requests":

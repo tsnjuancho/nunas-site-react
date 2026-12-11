@@ -252,6 +252,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--blush-deep); out
 .order-history { padding-left: 22px; }
 .order-history li { margin-bottom: 20px; overflow-wrap: anywhere; }
 .order-history p { margin: 5px 0; }
+.invite-result { margin-top: 18px; padding: 14px; border-radius: 10px; background: var(--cream); overflow-wrap: anywhere; }
+.invite-result .btn { margin-top: 10px; }
 
 
 .sinpe { background: var(--tan-soft); border-radius: var(--radius); padding: 14px; text-align: center; }

@@ -22,8 +22,6 @@ async def lifespan(_: FastAPI):
     settings.comprobante_dir.mkdir(parents=True, exist_ok=True)
     if not settings.firebase_project_id:
         log.warning("FIREBASE_PROJECT_ID está vacío, el panel no podrá ver comprobantes")
-    if not settings.admin_uids:
-        log.warning("ADMIN_UIDS está vacío, ningún usuario puede ver comprobantes")
     yield
 
 

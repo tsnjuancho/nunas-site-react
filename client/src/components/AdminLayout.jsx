@@ -4,7 +4,7 @@ import { showError, showSuccess } from "../lib/alert";
 import { logout } from "../services/authService";
 
 export const AdminLayout = () => {
-  const { user, isAdmin, loading } = useAuth();
+  const { user, isAdmin, isSysadmin, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -30,9 +30,11 @@ export const AdminLayout = () => {
     <div className="admin-layout">
       <aside className="admin-nav" aria-label="Administración">
         <p className="admin-hello">Hola, {user.displayName || user.email}</p>
+        <p className="muted small">{isSysadmin ? "Sysadmin" : "Admin"}</p>
         <NavLink to="/admin" end className={navClass}>Resumen</NavLink>
         <NavLink to="/admin/pedidos" className={navClass}>Pedidos</NavLink>
         <NavLink to="/admin/productos" className={navClass}>Catálogo</NavLink>
+        {isSysadmin && <NavLink to="/admin/equipo" className={navClass}>Equipo e invitaciones</NavLink>}
         <a href="/" target="_blank" rel="noopener">Ver tienda</a>
         <form onSubmit={(event) => { event.preventDefault(); handleLogout(); }}>
           <button className="btn btn-ghost btn-block" type="submit">Cerrar sesión</button>

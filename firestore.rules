@@ -4,7 +4,29 @@ service cloud.firestore {
 
     function isAdmin() {
       return request.auth != null
-        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) == true
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('role', 'admin') in ['admin', 'sysadmin'];
+    }
+
+    function isSysadmin() {
+      return isAdmin()
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('role', 'admin') == 'sysadmin';
+    }
+
+    function verifiedEmail() {
+      return request.auth != null
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function validInvitation(invite) {
+      return verifiedEmail()
+        && invite.status == 'pending'
+        && invite.role == 'admin'
+        && invite.email == request.auth.token.email.lower()
+        && invite.expiresAt > request.time
+        && get(/databases/$(database)/documents/admins/$(invite.createdBy)).data.get('role', 'admin') == 'sysadmin'
+        && get(/databases/$(database)/documents/admins/$(invite.createdBy)).data.get('active', true) == true;
     }
 
     function validItems(items) {
@@ -20,8 +42,62 @@ service cloud.firestore {
     }
 
     match /admins/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if false;
+      allow get: if request.auth != null && (request.auth.uid == uid || isSysadmin());
+      allow list: if isSysadmin();
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'role', 'active', 'createdAt', 'createdBy', 'inviteId'])
+        && request.resource.data.role == 'admin'
+        && request.resource.data.active == true
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.inviteId is string
+        && validInvitation(get(/databases/$(database)/documents/adminInvites/$(request.resource.data.inviteId)).data)
+        && request.resource.data.createdBy == get(/databases/$(database)/documents/adminInvites/$(request.resource.data.inviteId)).data.createdBy
+        && getAfter(/databases/$(database)/documents/adminInvites/$(request.resource.data.inviteId)).data.status == 'accepted'
+        && getAfter(/databases/$(database)/documents/adminInvites/$(request.resource.data.inviteId)).data.acceptedBy == uid
+        && getAfter(/databases/$(database)/documents/adminInvites/$(request.resource.data.inviteId)).data.acceptedAt == request.time;
+      allow update: if isSysadmin() && request.auth.uid != uid
+        && resource.data.get('role', 'admin') == 'admin'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'updatedAt', 'updatedBy'])
+        && request.resource.data.active is bool
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /adminInvites/{inviteId} {
+      allow get: if isSysadmin() || (request.auth != null && resource.data.email == request.auth.token.email.lower());
+      allow list: if isSysadmin();
+      allow create: if isSysadmin()
+        && inviteId.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['email', 'role', 'status', 'createdBy', 'createdAt', 'expiresAt'])
+        && request.resource.data.email is string
+        && request.resource.data.email == request.resource.data.email.lower()
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+        && request.resource.data.role == 'admin'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(7, 'd');
+      allow update: if (
+        isSysadmin() && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'revokedAt', 'revokedBy'])
+        && request.resource.data.status == 'revoked'
+        && request.resource.data.revokedBy == request.auth.uid
+        && request.resource.data.revokedAt == request.time
+      ) || (
+        validInvitation(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedBy', 'acceptedAt'])
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.acceptedBy == request.auth.uid
+        && request.resource.data.acceptedAt == request.time
+        && getAfter(/databases/$(database)/documents/admins/$(request.auth.uid)).data.inviteId == inviteId
+        && getAfter(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin'
+      );
+      allow delete: if false;
     }
 
     match /categories/{id} {
